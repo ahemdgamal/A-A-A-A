@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XO Online Pro + Chat</title>
+
+<style>
+  body {
+    margin: 0;
+    font-family: 'Cairo', sans-serif;
+    /* خلفية النجوم */
+    background: radial-gradient(ellipse at bottom, #1B2735 0%, #090A0F 100%);
+    background-attachment: fixed;
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* تأثير النجوم البسيطة */
+  body::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: 
+      radial-gradient(1px 1px at 20px 30px, #fff, rgba(0,0,0,0)),
+      radial-gradient(1.5px 1.5px at 100px 150px, #fff, rgba(0,0,0,0)),
+      radial-gradient(1px 1px at 200px 80px, #fff, rgba(0,0,0,0)),
+      radial-gradient(2px 2px at 300px 300px, #fff, rgba(0,0,0,0)),
+      radial-gradient(1.5px 1.5px at 400px 110px, #fff, rgba(0,0,0,0)),
+      radial-gradient(1px 1px at 500px 250px, #fff, rgba(0,0,0,0));
+    background-size: 550px 550px;
+    opacity: 0.5;
+    z-index: -1;
+  }
+
+  .setup-container {
+    text-align: center;
+    background: rgba(255, 255, 255, 0.1);
+    padding: 35px;
+    border-radius: 25px;
+    backdrop-filter: blur(15px);
+    width: 320px;
+    box-shadow: 0 0 50px rgba(0,0,0,0.8);
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+
+  .container {
+    display: flex;
+    gap: 30px;
+    background: rgba(15, 23, 42, 0.7);
+    backdrop-filter: blur(25px);
+    padding: 30px;
+    border-radius: 30px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+    flex-wrap: wrap;
+    justify-content: center;
+    border: 1px solid rgba(255,255,255,0.1);
+    z-index: 10;
+  }
+
+  /* ================== اللعبة ================== */
+  .game { text-align: center; }
+
+  #board {
+    display: grid;
+    grid-template-columns: repeat(3, 110px);
+    gap: 15px;
+    margin-top: 20px;
+  }
+
+  .cell {
+    width: 110px;
+    height: 110px;
+    background: rgba(30, 41, 59, 0.6);
+    font-size: 50px;
+    font-weight: bold;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: 0.3s ease;
+    border: 1px solid rgba(255,255,255,0.1);
+    box-shadow: inset 0 0 15px rgba(0,0,0,0.3);
+  }
+
+  .cell:hover {
+    transform: translateY(-5px);
+    background: rgba(51, 65, 85, 0.8);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.4);
+  }
+
+  /* ================== الشات ================== */
+  .chat-box {
+    width: 320px;
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    height: 480px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(15, 23, 42, 0.6);
+  }
+
+  .chat-header {
+    padding: 12px;
+    background: rgba(30,41,59,0.5);
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+
+  #messages {
+    flex: 1;
+    padding: 15px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .msg {
+    padding: 10px 14px;
+    border-radius: 15px;
+    max-width: 80%;
+    font-size: 13px;
+    word-wrap: break-word;
+  }
+
+  .msg-own { background: linear-gradient(135deg, #22c55e, #16a34a); align-self: flex-start; }
+  .msg-other { background: linear-gradient(135deg, #3b82f6, #2563eb); align-self: flex-end; }
+
+  .chat-input-area { display: flex; padding: 10px; gap: 8px; background: rgba(30,41,59,0.5); }
+
+  input {
+    background: rgba(30, 41, 59, 0.8);
+    color: white;
+    flex: 1;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.2);
+    outline: none;
+  }
+
+  button {
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: white;
+    cursor: pointer;
+    font-weight: bold;
+    border-radius: 12px;
+    padding: 10px 15px;
+    border: none;
+    transition: 0.3s;
+  }
+  
+  button:hover { opacity: 0.9; transform: scale(1.02); }
+
+  .status-bar { font-size: 12px; color: #22c55e; margin-top: 5px; }
+  .typing-id { font-size: 11px; color: #facc15; min-height: 15px; }
+</style>
+</head>
+<body>
+
+<div id="setup" class="setup-container">
+  <h2 style="margin-bottom: 25px;">✨ XO for Y&A </h2>
+  <input type="text" id="usernameInput" placeholder="اسمك (اللاعب)" style="width:90%; margin-bottom:15px;">
+  <input type="text" id="roomInput" placeholder="كود الغرفة" style="width:90%; margin-bottom:15px;">
+  <button onclick="createRoom()" style="width:100%; margin-top:10px;">إنشاء غرفة جديدة</button>
+  <button onclick="joinRoom()" style="width:100%; margin-top:15px; background: linear-gradient(135deg, #3b82f6, #2563eb);">دخول للغرفة</button>
+</div>
+
+<div class="container" style="display:none" id="gameUI">
+  <div class="game">
+    <div id="roomDisplay" style="color:#94a3b8; font-size:14px; margin-bottom: 5px;"></div>
+    <h2 id="status">انتظار الخصم...</h2>
+    <div id="board"></div>
+    <button onclick="location.reload()" style="margin-top:20px; background:#ef4444">خروج من اللعبة</button>
+  </div>
+
+  <div class="chat-box">
+    <div class="chat-header">
+      <div id="playersNames" style="font-weight:bold;">💬 المحادثة</div>
+      <div id="statusBar" class="status-bar"></div>
+      <div id="typingIndicator" class="typing-id"></div>
+    </div>
+    <div id="messages"></div>
+    <div class="chat-input-area">
+      <input type="text" id="msgInput" placeholder="اكتب رسالة...">
+      <button onclick="sendMsg()">إرسال</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getDatabase, ref, set, update, onValue, push, get, onDisconnect } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+// --- بيانات Firebase ---
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+  databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+  projectId: "YOUR_PROJECT_ID",
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+let roomName = "", player = "", gameRef = null, chatRef = null, username = "";
+let typingRef = null, presenceRef = null;
+
+const boardElement = document.getElementById("board");
+for(let i=0; i<9; i++) {
+  const cell = document.createElement("div");
+  cell.classList.add("cell");
+  cell.id = "cell-" + i;
+  cell.onclick = () => move(i);
+  boardElement.appendChild(cell);
+}
+
+window.createRoom = async () => {
+  username = usernameInput.value.trim();
+  roomName = roomInput.value.trim();
+  if(!username || !roomName) return alert("يرجى إدخال اسمك وكود الغرفة");
+  
+  gameRef = ref(db, "rooms/" + roomName);
+  const snap = await get(gameRef);
+  if(snap.exists()) return alert("هذا الكود مستخدم بالفعل! اختر كوداً آخر أو ادخل للغرفة.");
+
+  await set(gameRef, {
+    board: ["","","","","","","","",""],
+    turn: "X",
+    players: 1,
+    winner: "",
+    playerX: username,
+    playerO: ""
+  });
+  
+  player = "X";
+  initGame();
+};
+
+window.joinRoom = async () => {
+  username = usernameInput.value.trim();
+  roomName = roomInput.value.trim();
+  if(!username || !roomName) return alert("يرجى إدخال اسمك وكود الغرفة");
+
+  gameRef = ref(db, "rooms/" + roomName);
+  const snap = await get(gameRef);
+  
+  if(snap.exists() && snap.val().players < 2) {
+    await update(gameRef, { 
+      players: 2,
+      playerO: username 
+    });
+    player = "O";
+    initGame();
+  } else {
+    alert("الكود غير صحيح أو الغرفة ممتلئة باللاعبين");
+  }
+};
+
+function initGame() {
+  document.getElementById("setup").style.display = "none";
+  document.getElementById("gameUI").style.display = "flex";
+  document.getElementById("roomDisplay").innerText = "كود الغرفة: " + roomName;
+
+  chatRef = ref(db, "chats/" + roomName);
+  typingRef = ref(db, "typing/" + roomName + "/" + username);
+  presenceRef = ref(db, "presence/" + roomName + "/" + username);
+
+  set(presenceRef, true);
+  onDisconnect(presenceRef).remove();
+
+  onValue(ref(db, "presence/" + roomName), (snap) => {
+    let onlineCount = 0;
+    snap.forEach(() => onlineCount++);
+    statusBar.innerText = onlineCount >= 2 ? "🟢 الخصم متصل" : "🟡 انتظار دخول الخصم...";
+  });
+
+  onValue(ref(db, "typing/" + roomName), (snap) => {
+    let typingUser = "";
+    snap.forEach((child) => {
+      if(child.key !== username && child.val() === true) typingUser = child.key;
+    });
+    typingIndicator.innerText = typingUser ? typingUser + " يكتب الآن..." : "";
+  });
+
+  onValue(gameRef, (snap) => {
+    const data = snap.val();
+    if(!data) return;
+    
+    data.board.forEach((val, i) => {
+      document.getElementById("cell-"+i).innerText = val;
+      document.getElementById("cell-"+i).style.color = val === "X" ? "#22c55e" : "#3b82f6";
+    });
+
+    if(data.winner) {
+      status.innerText = data.winner === "تعادل" ? "🤝 تعادل!" : "🎉 الفائز: " + data.winner;
+    } else {
+      status.innerText = data.turn === player ? "🎯 دورك الآن" : "⏳ دور الخصم...";
+    }
+    playersNames.innerText = `👤 ${data.playerX || '?'} (X) vs ${data.playerO || '?'}(O)`;
+  });
+
+  onValue(chatRef, (snap) => {
+    messages.innerHTML = "";
+    snap.forEach((child) => {
+      const m = child.val();
+      const div = document.createElement("div");
+      div.className = `msg ${m.user === username ? 'msg-own' : 'msg-other'}`;
+      const time = new Date(m.time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+      div.innerHTML = `<div style="font-size:10px; opacity:0.8;">${m.user} • ${time}</div>${m.text}`;
+      messages.appendChild(div);
+    });
+    messages.scrollTop = messages.scrollHeight;
+  });
+}
+
+window.move = async (i) => {
+  const snap = await get(gameRef);
+  const data = snap.val();
+  if(data.turn !== player || data.board[i] !== "" || data.winner || data.players < 2) return;
+  data.board[i] = player;
+  data.turn = player === "X" ? "O" : "X";
+  const winResult = checkWinner(data.board);
+  if(winResult) data.winner = winResult === "T" ? "تعادل" : (winResult === "X" ? data.playerX : data.playerO);
+  await update(gameRef, data);
+};
+
+function checkWinner(b) {
+  const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  for(let l of lines) if(b[l[0]] && b[l[0]]===b[l[1]] && b[l[0]]===b[l[2]]) return b[l[0]];
+  return b.includes("") ? null : "T";
+}
+
+window.sendMsg = () => {
+  const text = msgInput.value.trim();
+  if(!text) return;
+  push(chatRef, { user: username, text: text, time: Date.now() });
+  set(typingRef, false);
+  msgInput.value = "";
+};
+
+msgInput.addEventListener("input", () => {
+  set(typingRef, true);
+  clearTimeout(window.typingTimeout);
+  window.typingTimeout = setTimeout(() => set(typingRef, false), 2000);
+});
+
+msgInput.addEventListener("keypress", (e) => { if(e.key === "Enter") sendMsg(); });
+</script>
+</body>
+</html>
